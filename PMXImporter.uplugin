@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.5",
-	"EngineVersion": "5.8.0",
+	"VersionName": "1.6",
+	"EngineVersion": "5.9.0",
 	"FriendlyName": "PMX Importer",
 	"Description": "Import PMX (MMD) models into Unreal Engine using Interchange.",
 	"Category": "Importers",

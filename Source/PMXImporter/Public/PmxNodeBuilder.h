@@ -6,6 +6,7 @@
 #include "PmxStructs.h"
 
 class UInterchangeBaseNodeContainer;
+class UInterchangeBoneNode;
 class UInterchangeSceneNode;
 
 /**
@@ -24,12 +25,12 @@ public:
 	);
 
 	/**
-	 * Create bone hierarchy using SceneNodes specialized as Joints
+	 * Create bone hierarchy using bone nodes
 	 */
 	static FString CreateBoneHierarchy(
 		const FPmxModel& PmxModel,
 		UInterchangeBaseNodeContainer& BaseNodeContainer,
 		UInterchangeSceneNode* RootNode,
-		TMap<int32, UInterchangeSceneNode*>& OutBoneIndexToJointNode
+		TMap<int32, UInterchangeBoneNode*>& OutBoneIndexToJointNode
 	);
 };

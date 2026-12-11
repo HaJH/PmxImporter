@@ -12,6 +12,7 @@
 
 class UInterchangeSourceData;
 class UInterchangeBaseNodeContainer;
+class UInterchangeBoneNode;
 class UInterchangeSceneNode;
 class UInterchangeSkeletonFactoryNode;
 struct FPmxModel;
@@ -255,7 +256,7 @@ private:
     
     // Section import methods
     void ImportMeshSection(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, 
-                          const TMap<int32, int32>& VertexMap, const FString& InSkeletonUid, TArray<FString>& OutMaterialUids, FString& OutMeshUid, FString& OutSkeletalMeshUid) const;
+                          const TMap<int32, int32>& VertexMap, const FString& InRootJointUid, const FString& InSkeletonUid, TArray<FString>& OutMaterialUids, FString& OutMeshUid, FString& OutSkeletalMeshUid) const;
     void ImportArmatureSection(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, 
                               FString& OutRootJointUid, FString& OutSkeletonUid) const;
     void ImportPhysicsSection(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, 
@@ -274,13 +275,13 @@ private:
     
     // Helper methods for armature import  
     void CreateBoneHierarchy(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer,
-                           UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeSceneNode*>& OutBoneNodes, FString& OutRootJointUid) const;
-    void ApplyIKConstraints(const FPmxModel& PmxModel, const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const;
-    void ApplyBoneTransforms(const FPmxModel& PmxModel, const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const;
+                           UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeBoneNode*>& OutBoneNodes, FString& OutRootJointUid) const;
+    void ApplyIKConstraints(const FPmxModel& PmxModel, const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const;
+    void ApplyBoneTransforms(const FPmxModel& PmxModel, const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const;
     
     // Helper methods for physics import
     void ImportRigidBodies(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, 
-                          const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const;
+                          const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const;
     void ImportJoints(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer) const;
     
     // Helper methods for morph import

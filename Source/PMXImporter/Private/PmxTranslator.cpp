@@ -5,6 +5,7 @@
 #include "InterchangeSourceData.h"
 #include "Nodes/InterchangeBaseNodeContainer.h"
 #include "Nodes/InterchangeSourceNode.h"
+#include "InterchangeBoneNode.h"
 #include "InterchangeSceneNode.h"
 #include "Nodes/InterchangeBaseNode.h"
 #include "InterchangeSkeletonFactoryNode.h"
@@ -27,6 +28,7 @@
 #include "StaticMeshAttributes.h"
 #include "SkeletalMeshAttributes.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformFileManager.h"
 #include "BoneWeights.h"
 #include "InterchangeTranslatorHelper.h"
 #include "Texture/InterchangeTexturePayloadInterface.h"
@@ -292,7 +294,7 @@ bool UPmxTranslator::ExecutePmxImport(const FPmxModel& PmxModel, UInterchangeBas
     if (ImportOptions.bImportMesh)
     {
         LogImportStart(TEXT("Mesh"));
-        ImportMeshSection(CleanedModel, BaseNodeContainer, VertexMap, SkeletonUid, MaterialUids, MeshUid, SkeletalMeshUid);
+        ImportMeshSection(CleanedModel, BaseNodeContainer, VertexMap, RootJointUid, SkeletonUid, MaterialUids, MeshUid, SkeletalMeshUid);
         LogImportComplete(TEXT("Mesh"));
     }
     
@@ -540,7 +542,7 @@ void UPmxTranslator::RemoveDoubles(FPmxModel& PmxModel, bool bMeshOnly, TMap<int
 }
 
 void UPmxTranslator::ImportMeshSection(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer,
-    const TMap<int32, int32>& VertexMap, const FString& InSkeletonUid, TArray<FString>& OutMaterialUids, FString& OutMeshUid, FString& OutSkeletalMeshUid) const
+    const TMap<int32, int32>& VertexMap, const FString& InRootJointUid, const FString& InSkeletonUid, TArray<FString>& OutMaterialUids, FString& OutMeshUid, FString& OutSkeletalMeshUid) const
 {
     using ContainerType = EInterchangeNodeContainerType;
     
@@ -582,7 +584,8 @@ void UPmxTranslator::ImportMeshSection(const FPmxModel& PmxModel, UInterchangeBa
     UInterchangeMeshNode* MeshNode = NewObject<UInterchangeMeshNode>(&BaseNodeContainer);
     OutMeshUid = TEXT("/PMX/Meshes/LOD0_Mesh");
     MeshNode->InitializeNode(OutMeshUid, TEXT("PMX_LOD0_Mesh"), ContainerType::TranslatedAsset);
-    MeshNode->SetSkinnedMesh(true);
+    // Since UE 5.9 a mesh node counts as skinned only when it references its skeleton's root bone
+    MeshNode->SetSkeletonDependencyUid(InRootJointUid);
     MeshNode->SetPayLoadKey(TEXT("PMX_GEOMETRY"), EInterchangeMeshPayLoadType::SKELETAL);
     MeshNode->SetCustomVertexCount(PmxModel.Vertices.Num());
     MeshNode->SetCustomPolygonCount(PmxModel.Indices.Num() / 3);
@@ -613,8 +616,8 @@ void UPmxTranslator::ImportArmatureSection(const FPmxModel& PmxModel, UInterchan
         return;
     }
     
-    // 2) Create bone/joint hierarchy using SceneNodes specialized as Joints
-    TMap<int32, UInterchangeSceneNode*> BoneIndexToJointNode;
+    // 2) Create bone/joint hierarchy using bone nodes
+    TMap<int32, UInterchangeBoneNode*> BoneIndexToJointNode;
     OutRootJointUid = FPmxNodeBuilder::CreateBoneHierarchy(PmxModel, BaseNodeContainer, RootNode, BoneIndexToJointNode);
     
     if (OutRootJointUid.IsEmpty())
@@ -1351,7 +1354,7 @@ void UPmxTranslator::ImportTextures(const FPmxModel& PmxModel, const FString& Pm
 }
 
 void UPmxTranslator::CreateBoneHierarchy(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer,
-    UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeSceneNode*>& OutBoneNodes, FString& OutRootJointUid) const
+    UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeBoneNode*>& OutBoneNodes, FString& OutRootJointUid) const
 {
     // Delegate to existing implementation with modifications
     OutRootJointUid = FPmxNodeBuilder::CreateBoneHierarchy(PmxModel, BaseNodeContainer, RootNode, OutBoneNodes);
@@ -1374,9 +1377,9 @@ void UPmxTranslator::ImportDisplaySection(const FPmxModel& PmxModel, UInterchang
 void UPmxTranslator::ImportVertices(const FPmxModel& PmxModel, const TMap<int32, int32>& VertexMap) const {}
 void UPmxTranslator::ImportFaces(const FPmxModel& PmxModel, const TMap<int32, int32>& VertexMap) const {}
 void UPmxTranslator::ImportMaterials(const FPmxModel& PmxModel, const TMap<int32, FString>& TextureUidMap, UInterchangeBaseNodeContainer& BaseNodeContainer, TArray<FString>& OutMaterialUids, TArray<FString>& OutSlotNames) const {}
-void UPmxTranslator::ApplyIKConstraints(const FPmxModel& PmxModel, const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const {}
-void UPmxTranslator::ApplyBoneTransforms(const FPmxModel& PmxModel, const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const {}
-void UPmxTranslator::ImportRigidBodies(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, const TMap<int32, UInterchangeSceneNode*>& BoneNodes) const {}
+void UPmxTranslator::ApplyIKConstraints(const FPmxModel& PmxModel, const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const {}
+void UPmxTranslator::ApplyBoneTransforms(const FPmxModel& PmxModel, const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const {}
+void UPmxTranslator::ImportRigidBodies(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, const TMap<int32, UInterchangeBoneNode*>& BoneNodes) const {}
 void UPmxTranslator::ImportJoints(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer) const {}
 void UPmxTranslator::ImportVertexMorphs(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, const FString& MeshUid) const
 {
@@ -1419,7 +1422,6 @@ void UPmxTranslator::ImportVertexMorphs(const FPmxModel& PmxModel, UInterchangeB
         const FString MorphUid = FString::Printf(TEXT("/PMX/Morphs/%s"), *SafeName);
         UInterchangeMeshNode* MorphNode = NewObject<UInterchangeMeshNode>(&BaseNodeContainer);
         MorphNode->InitializeNode(MorphUid, SafeName, EInterchangeNodeContainerType::TranslatedAsset);
-        MorphNode->SetSkinnedMesh(true);
         MorphNode->SetMorphTarget(true);
         MorphNode->SetMorphTargetName(SafeName);
         MorphNode->SetCustomVertexCount(PmxModel.Vertices.Num());

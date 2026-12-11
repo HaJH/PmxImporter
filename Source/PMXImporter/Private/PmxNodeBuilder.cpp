@@ -3,8 +3,8 @@
 #include "PmxNodeBuilder.h"
 
 #include "Nodes/InterchangeBaseNodeContainer.h"
+#include "InterchangeBoneNode.h"
 #include "InterchangeSceneNode.h"
-#include "InterchangeJointNode.h"
 #include "LogPMXImporter.h"
 #include "HAL/IConsoleManager.h"
 #include "PmxUtils.h"
@@ -24,7 +24,7 @@ UInterchangeSceneNode* FPmxNodeBuilder::CreateSceneRoot(const FPmxModel& PmxMode
 }
 
 FString FPmxNodeBuilder::CreateBoneHierarchy(const FPmxModel& PmxModel, UInterchangeBaseNodeContainer& BaseNodeContainer, 
-	UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeSceneNode*>& OutBoneIndexToJointNode)
+	UInterchangeSceneNode* RootNode, TMap<int32, UInterchangeBoneNode*>& OutBoneIndexToJointNode)
 {
 	using ContainerType = EInterchangeNodeContainerType;
 	
@@ -44,8 +44,8 @@ FString FPmxNodeBuilder::CreateBoneHierarchy(const FPmxModel& PmxModel, UInterch
 	}
 	
 	// Create a single Joint Root node to ensure a unified bone hierarchy for the Skeleton
-	// Must be a UInterchangeJointNode: the skeleton factory identifies joints by class, not specialized-type
-	UInterchangeSceneNode* RootJoint = NewObject<UInterchangeJointNode>(&BaseNodeContainer);
+	// Must be a UInterchangeBoneNode: the skeleton factory identifies bones by class (UInterchangeJointNode is ignored since UE 5.9)
+	UInterchangeBoneNode* RootJoint = NewObject<UInterchangeBoneNode>(&BaseNodeContainer);
 	// Build a model-specific joints prefix to avoid UID collisions between imports
 	FString SafeModelName = PmxModel.Header.ModelName.IsEmpty() ? TEXT("PMX") : PmxModel.Header.ModelName;
 	// Sanitize name to ASCII token for UIDs
@@ -125,8 +125,8 @@ FString FPmxNodeBuilder::CreateBoneHierarchy(const FPmxModel& PmxModel, UInterch
 	{
 		const FPmxBone& Bone = PmxModel.Bones[BoneIndex];
 
-		// Must be a UInterchangeJointNode: the skeleton factory identifies joints by class, not specialized-type
-		UInterchangeSceneNode* JointNode = NewObject<UInterchangeJointNode>(&BaseNodeContainer);
+		// Must be a UInterchangeBoneNode: the skeleton factory identifies bones by class (UInterchangeJointNode is ignored since UE 5.9)
+		UInterchangeBoneNode* JointNode = NewObject<UInterchangeBoneNode>(&BaseNodeContainer);
 		const FString JointUid = FString::Printf(TEXT("%s/Bone_%d"), *JointsPrefix, BoneIndex);
 		const FString& BoneName = UniqueBoneNames[BoneIndex];  // Use pre-computed unique name
 
@@ -165,12 +165,12 @@ FString FPmxNodeBuilder::CreateBoneHierarchy(const FPmxModel& PmxModel, UInterch
 	for (int32 BoneIndex = 0; BoneIndex < PmxModel.Bones.Num(); ++BoneIndex)
 	{
 		const FPmxBone& Bone = PmxModel.Bones[BoneIndex];
-		UInterchangeSceneNode* JointNode = OutBoneIndexToJointNode[BoneIndex];
+		UInterchangeBoneNode* JointNode = OutBoneIndexToJointNode[BoneIndex];
 
 		// Set parent relationship
 		if (Bone.ParentBoneIndex >= 0 && Bone.ParentBoneIndex < PmxModel.Bones.Num())
 		{
-			if (UInterchangeSceneNode** ParentJoint = OutBoneIndexToJointNode.Find(Bone.ParentBoneIndex))
+			if (UInterchangeBoneNode** ParentJoint = OutBoneIndexToJointNode.Find(Bone.ParentBoneIndex))
 			{
 				BaseNodeContainer.SetNodeParentUid(JointNode->GetUniqueID(), (*ParentJoint)->GetUniqueID());
 			}

@@ -13,7 +13,7 @@
 #include "InterchangeSkeletalMeshLodDataNode.h"
 #include "Types/InterchangeLODMeshData.h"
 #include "InterchangeMeshNode.h"
-#include "InterchangeJointNode.h"
+#include "InterchangeBoneNode.h"
 #include "InterchangePhysicsAssetFactoryNode.h"
 #include "InterchangeTexture2DFactoryNode.h"
 #include "InterchangeMaterialFactoryNode.h"
@@ -213,8 +213,8 @@ void UPmxPipeline::ApplyBoneNameOptions(UInterchangeBaseNodeContainer* BaseNodeC
 		RenamedBySource.Add(SourceNames[BoneIndex], RenamedNames[BoneIndex]);
 	}
 
-	BaseNodeContainer->IterateNodesOfType<UInterchangeJointNode>(
-		[&RenamedBySource](const FString& NodeUid, UInterchangeJointNode* JointNode)
+	BaseNodeContainer->IterateNodesOfType<UInterchangeBoneNode>(
+		[&RenamedBySource](const FString& NodeUid, UInterchangeBoneNode* JointNode)
 		{
 			if (const FString* RenamedName = RenamedBySource.Find(JointNode->GetDisplayLabel()))
 			{
