@@ -18,7 +18,7 @@ Out of scope :
 
 
 ## Requirements
-- Unreal Engine 5.6+ (Windows)
+- Unreal Engine 5.6+ (Windows, macOS)
 
 
 ## Installation

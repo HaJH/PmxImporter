@@ -27,6 +27,7 @@
 #include "StaticMeshAttributes.h"
 #include "SkeletalMeshAttributes.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformFileManager.h"
 #include "BoneWeights.h"
 #include "InterchangeTranslatorHelper.h"
 #include "Texture/InterchangeTexturePayloadInterface.h"
@@ -1211,14 +1212,6 @@ static FString GetWindowsShortPath(const FString& LongPath)
 }
 
 #include "Windows/HideWindowsPlatformTypes.h"
-
-#else // !PLATFORM_WINDOWS
-
-static FString GetWindowsShortPath(const FString& LongPath)
-{
-    return LongPath;
-}
-
 #endif // PLATFORM_WINDOWS
 
 // Helper function to check if string contains non-ASCII characters
@@ -1289,6 +1282,7 @@ void UPmxTranslator::ImportTextures(const FPmxModel& PmxModel, const FString& Pm
                 : PmxTex.TexturePath;
             FPaths::CollapseRelativeDirectories(AbsPath);
 
+#if PLATFORM_WINDOWS
             // Check if this is a network path (Unix-style from FPaths or original UNC)
             // UE keeps UNC paths as //server/share, which MakeStandardFilename below would collapse to /server/share
             const bool bHasDoubleSlashPrefix = AbsPath.StartsWith(TEXT("//"));
@@ -1305,6 +1299,11 @@ void UPmxTranslator::ImportTextures(const FPmxModel& PmxModel, const FString& Pm
                 AbsPath.ReplaceInline(TEXT("/"), TEXT("\\"));
                 UE_LOG(LogPMXImporter, Verbose, TEXT("Converted Unix-style network path to UNC: %s"), *AbsPath);
             }
+#else
+            // On Mac/Linux every absolute path starts with '/', so the UNC heuristics above would
+            // misclassify all of them; network shares are mounted as regular paths there.
+            const bool bIsNetworkPath = false;
+#endif
 
             // Only apply MakeStandardFilename for non-network paths
             // MakeStandardFilename converts UNC paths to Unix-style which breaks texture loading
@@ -1325,6 +1324,8 @@ void UPmxTranslator::ImportTextures(const FPmxModel& PmxModel, const FString& Pm
 
             UE_LOG(LogPMXImporter, Display, TEXT("Pmx Translator: Processing texture path: %s (HasNonASCII=%d)"), *AbsPath, bHasNonASCII);
 
+#if PLATFORM_WINDOWS
+            // 8.3 short paths only exist on Windows; other platforms load Unicode paths directly
             if (bHasNonASCII)
             {
                 const FString ShortPath = GetWindowsShortPath(AbsPath);
@@ -1339,6 +1340,7 @@ void UPmxTranslator::ImportTextures(const FPmxModel& PmxModel, const FString& Pm
                         *AbsPath, FPaths::FileExists(AbsPath));
                 }
             }
+#endif // PLATFORM_WINDOWS
 
             Texture2DNode->SetPayLoadKey(PayloadPath);
             Texture2DNode->SetCustomSRGB(true);
