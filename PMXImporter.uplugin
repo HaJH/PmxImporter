@@ -9,9 +9,6 @@
 	"CanContainContent": true,
 	"EnabledByDefault": true,
 	"Installed": true,
-	"SupportedTargetPlatforms": [
-		"Win64"
-	],
 	"Modules": [
 		{
 			"Name": "PMXImporter",
